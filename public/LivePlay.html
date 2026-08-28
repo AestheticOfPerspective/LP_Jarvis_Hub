@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LivePlay Labs — Let's Play war gestern.</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #07090f;
+      --bg2:       #0d1019;
+      --bg3:       #111621;
+      /* Red = Energie, Action, Live — primäre Handlungsfarbe */
+      --red:       oklch(0.60 0.21 18);
+      --red-dim:   oklch(0.60 0.21 18 / 0.12);
+      --red-glow:  oklch(0.60 0.21 18 / 0.30);
+      /* Cyan = Wissen, Navigation, Technik — sekundäre Infofarbe */
+      --cyan:      oklch(0.74 0.15 200);
+      --cyan-dim:  oklch(0.74 0.15 200 / 0.10);
+      --cyan-glow: oklch(0.74 0.15 200 / 0.25);
+      --text:      #dde2ec;
+      --muted:     #5c6370;
+      --border:    rgba(255,255,255,0.06);
+      --border-md: rgba(255,255,255,0.11);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ─── TOP NAV ─── */
+    .top-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem;
+      height: 64px;
+      background: rgba(7,9,15,0.94);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-left { display: flex; align-items: center; gap: 1rem; }
+
+    /* ─── HAMBURGER ─── */
+    .hamburger {
+      width: 44px; height: 44px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      gap: 6px; cursor: pointer;
+      border: 1px solid var(--border-md);
+      border-radius: 10px; background: transparent;
+      flex-shrink: 0; transition: border-color 0.2s, background 0.2s;
+      padding: 0;
+    }
+    .hamburger:hover { border-color: var(--red); background: var(--red-dim); }
+    .hamburger span {
+      display: block; width: 20px; height: 2px;
+      background: var(--text); border-radius: 2px;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      transform-origin: center;
+    }
+    .hamburger.open span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+    .hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    .hamburger.open span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+
+    .nav-logo {
+      display: flex; align-items: center; gap: 0.65rem;
+      text-decoration: none;
+    }
+    .nav-logo img {
+      height: 36px; width: 36px;
+      border-radius: 8px; object-fit: cover;
+    }
+    .logo-mark {
+      display: inline-grid; place-items: center;
+      height: 36px; width: 36px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--red), var(--cyan));
+      color: #07090f; font-weight: 800; font-size: 0.8rem;
+      box-shadow: 0 0 22px var(--red-glow);
+    }
+    .nav-logo-text {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700; font-size: 1.1rem;
+      letter-spacing: -0.02em;
+    }
+    .nav-logo-text .live-part { color: var(--red); }
+    .nav-logo-text .play-part { color: var(--cyan); }
+
+    /* ─── SLIDE-OUT DRAWER ─── */
+    .drawer-overlay {
+      visibility: hidden; opacity: 0;
+      position: fixed; inset: 0; z-index: 198;
+      background: rgba(0,0,0,0.6);
+      transition: opacity 0.3s, visibility 0.3s;
+    }
+    .drawer-overlay.open { visibility: visible; opacity: 1; }
+
+    .nav-drawer {
+      position: fixed;
+      top: 0; left: 0;
+      width: 300px;
+      height: 100vh;
+      z-index: 199;
+      background: #0a0d16;
+      border-right: 1px solid var(--border-md);
+      transform: translateX(-100%);
+      transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .nav-drawer.open { transform: translateX(0); box-shadow: 4px 0 40px rgba(0,0,0,0.6); }
+
+    .drawer-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 1.5rem;
+      height: 64px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .drawer-header-logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700; font-size: 1rem;
+    }
+    .drawer-header-logo .live-part { color: var(--red); }
+    .drawer-header-logo .play-part { color: var(--cyan); }
+
+    .drawer-close {
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; border: 1px solid var(--border);
+      border-radius: 8px; background: transparent; color: var(--muted);
+      transition: border-color 0.2s, color 0.2s;
+      font-size: 1.2rem; line-height: 1;
+    }
+    .drawer-close:hover { border-color: var(--red); color: var(--red); }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 0 1.5rem;
+    }
+
+    .drawer-section { margin-bottom: 0.25rem; }
+    .drawer-section-title {
+      font-size: 0.62rem; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--muted);
+      padding: 0.9rem 1.5rem 0.3rem;
+    }
+    .drawer-link {
+      display: flex; align-items: center;
+      padding: 0.6rem 1.5rem;
+      text-decoration: none; color: var(--text);
+      font-size: 0.88rem; font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+      gap: 0.6rem;
+    }
+    .drawer-link:hover { background: rgba(255,255,255,0.04); color: var(--cyan); }
+    .drawer-link .dl-arrow {
+      margin-left: auto; color: var(--muted);
+      font-size: 0.7rem; transition: color 0.15s;
+    }
+    .drawer-link:hover .dl-arrow { color: var(--cyan); }
+
+    .drawer-sub { background: rgba(0,0,0,0.2); }
+    .drawer-sub .drawer-link {
+      font-size: 0.82rem; color: var(--muted);
+      padding-left: 2.25rem;
+    }
+    .drawer-sub .drawer-link:hover { color: var(--cyan); background: rgba(255,255,255,0.03); }
+
+    .drawer-footer {
+      padding: 1.25rem 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 0.6rem;
+      flex-shrink: 0;
+    }
+    .drawer-footer .btn { justify-content: center; width: 100%; }
+
+    .nav-cta {
+      display: flex; align-items: center; gap: 0.6rem;
+    }
+    .live-badge {
+      display: flex; align-items: center; gap: 0.4rem;
+      font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em;
+      color: var(--red); padding: 0.3rem 0.75rem;
+      border: 1px solid var(--red); border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--red);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.6rem 1.25rem; border-radius: 8px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600; font-size: 0.9rem;
+      text-decoration: none; cursor: pointer; border: none;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: var(--red); color: #fff;
+      box-shadow: 0 0 24px var(--red-glow);
+    }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 0 36px var(--red-glow); }
+    .btn-cyan {
+      background: var(--cyan); color: #07090f;
+      box-shadow: 0 0 24px var(--cyan-glow);
+    }
+    .btn-cyan:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 0 36px var(--cyan-glow); }
+    .btn-ghost {
+      background: transparent; color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.15); }
+
+    /* ─── HERO ─── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 120px 2.5rem 80px;
+      overflow: hidden;
+    }
+
+    .hero-bg {
+      position: absolute; inset: 0; z-index: 0;
+    }
+    .hero-bg img {
+      width: 100%; height: 100%;
+      object-fit: cover; object-position: center 30%;
+      filter: brightness(0.3) saturate(0.8);
+    }
+    .hero-bg-placeholder,
+    .split-placeholder {
+      width: 100%; height: 100%; min-height: 320px;
+      background:
+        radial-gradient(circle at 28% 22%, var(--red-glow), transparent 34%),
+        radial-gradient(circle at 72% 72%, var(--cyan-glow), transparent 38%),
+        linear-gradient(135deg, #131827, #07090f 58%, #101827);
+    }
+    .hero-logo-art-placeholder {
+      position: absolute; right: 5%; top: 50%; transform: translateY(-50%);
+      z-index: 2; width: min(380px, 38vw); aspect-ratio: 1;
+      border-radius: 28px;
+      background:
+        linear-gradient(135deg, var(--red), transparent 45%),
+        linear-gradient(315deg, var(--cyan), transparent 46%),
+        #0d1019;
+      opacity: 0.58;
+      box-shadow: 0 0 80px var(--red-glow), inset 0 0 80px rgba(255,255,255,0.05);
+      animation: float 6s ease-in-out infinite;
+    }
+    .hero-bg::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(
+        135deg,
+        rgba(7,9,15,0.7) 0%,
+        rgba(7,9,15,0.3) 40%,
+        rgba(7,9,15,0.8) 100%
+      );
+    }
+    /* dual light leak */
+    .hero-bg::before {
+      content: '';
+      position: absolute;
+      right: -100px; top: 10%;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, oklch(0.76 0.17 200 / 0.1) 0%, transparent 70%);
+      z-index: 1;
+    }
+    .hero-light-red {
+      position: absolute;
+      left: -80px; bottom: 10%;
+      width: 500px; height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, oklch(0.62 0.22 18 / 0.12) 0%, transparent 70%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative; z-index: 2;
+      max-width: 760px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--red);
+      margin-bottom: 1.5rem;
+    }
+    .hero-eyebrow::before {
+      content: '';
+      display: block; width: 28px; height: 1px;
+      background: var(--red);
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(3rem, 6vw, 5.5rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.5rem;
+    }
+    h1 .accent-red { color: var(--red); }
+    h1 .accent-cyan { color: var(--cyan); }
+
+    .hero-tagline {
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      color: var(--muted); font-weight: 300;
+      margin-bottom: 2.5rem;
+      max-width: 540px;
+      line-height: 1.6;
+    }
+
+    .hero-actions {
+      display: flex; gap: 1rem; flex-wrap: wrap;
+      margin-bottom: 3.5rem;
+    }
+
+    .hero-stats {
+      display: flex; gap: 3rem;
+    }
+    .stat-item {}
+    .stat-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.6rem; font-weight: 700;
+      color: var(--text);
+    }
+    .stat-num .unit { color: var(--cyan); font-size: 1rem; margin-left: 2px; }
+    .stat-label { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    .hero-logo-art {
+      position: absolute; right: 5%; top: 50%;
+      transform: translateY(-50%);
+      z-index: 2;
+      width: min(380px, 38vw);
+      opacity: 0.9;
+      filter: drop-shadow(0 0 40px oklch(0.62 0.22 18 / 0.4)) drop-shadow(0 0 80px oklch(0.76 0.17 200 / 0.2));
+      animation: float 6s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(-50%) translateY(0); }
+      50% { transform: translateY(-50%) translateY(-18px); }
+    }
+
+    /* scroll indicator */
+    .scroll-hint {
+      position: absolute; bottom: 2.5rem; left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+      color: var(--muted); font-size: 0.7rem; letter-spacing: 0.1em;
+      text-transform: uppercase;
+      animation: bounce 2s ease-in-out infinite;
+    }
+    .scroll-hint svg { width: 18px; height: 18px; }
+    @keyframes bounce {
+      0%,100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(6px); }
+    }
+
+    /* ─── SECTIONS ─── */
+    section { padding: 6rem 2.5rem; }
+
+    /* Section labels: cyan = info/nav, red = action/live */
+    .section-label {
+      font-size: 0.70rem; font-weight: 700; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--cyan);
+      margin-bottom: 1rem;
+      display: flex; align-items: center; gap: 0.6rem;
+    }
+    .section-label::before {
+      content: ''; display: block; width: 20px; height: 1px; background: var(--cyan);
+    }
+    .section-label.red { color: var(--red); }
+    .section-label.red::before { background: var(--red); }
+
+    h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+      font-weight: 700; letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 1rem;
+    }
+
+    .section-sub {
+      color: var(--muted); font-size: 1rem; line-height: 1.7;
+      max-width: 520px; margin-bottom: 3rem;
+    }
+
+    /* ─── NEXT STREAM ─── */
+    .next-stream {
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stream-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem 3rem;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 2rem;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .stream-card::before {
+      content: '';
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: linear-gradient(to bottom, var(--red), var(--cyan));
+      border-radius: 4px 0 0 4px;
+    }
+    .stream-card { border-color: oklch(0.62 0.22 18 / 0.2); }
+
+    .stream-episode-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em;
+      color: var(--red); text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+    .stream-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.6rem; font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+
+    .stream-times {
+      display: flex; gap: 2rem; flex-wrap: wrap;
+    }
+    .time-item {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-size: 0.9rem; color: var(--muted);
+    }
+    .time-item strong { color: var(--text); }
+    .time-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .time-dot.doors { background: var(--cyan); }
+    .time-dot.action { background: var(--red); }
+
+    .stream-actions { display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-end; }
+
+    /* ─── HOW IT WORKS ─── */
+    .how-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+
+    .how-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.75rem;
+      position: relative;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .how-card:hover {
+      border-color: var(--border-md);
+      transform: translateY(-4px);
+    }
+
+    .how-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 3rem; font-weight: 700;
+      color: rgba(255,255,255,0.05);
+      line-height: 1;
+      position: absolute; top: 1rem; right: 1.25rem;
+    }
+
+    .how-icon {
+      width: 40px; height: 40px;
+      background: var(--cyan-dim);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1rem;
+    }
+    .how-icon svg { width: 20px; height: 20px; stroke: var(--cyan); fill: none; stroke-width: 1.8; }
+
+    .how-card h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.05rem; font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    .how-card p { font-size: 0.875rem; color: var(--muted); line-height: 1.6; }
+
+    /* ─── SPLIT SECTION (image + text) ─── */
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: center;
+    }
+    .split.reverse { direction: rtl; }
+    .split.reverse > * { direction: ltr; }
+
+    .split-img {
+      border-radius: 16px;
+      overflow: hidden;
+      aspect-ratio: 1;
+      background: var(--bg3);
+      position: relative;
+    }
+    .split-img img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .split-img::after {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      pointer-events: none;
+    }
+
+    /* ─── EPISODES ─── */
+    .episodes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+      margin-top: 3rem;
+    }
+
+    .episode-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.25s, transform 0.25s;
+      display: flex; flex-direction: column; gap: 0.75rem;
+    }
+    .episode-card:hover {
+      border-color: var(--border-md);
+      transform: translateY(-3px);
+    }
+
+    .ep-num {
+      font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--red);
+    }
+    .ep-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600; font-size: 1rem;
+      line-height: 1.4;
+    }
+    .ep-arrow {
+      margin-top: auto;
+      display: flex; align-items: center; gap: 0.4rem;
+      font-size: 0.8rem; color: var(--muted);
+      transition: color 0.2s, gap 0.2s;
+    }
+    .episode-card:hover .ep-arrow { color: var(--cyan); gap: 0.6rem; }
+
+    /* ─── PLAYERS ─── */
+    .players-section { background: var(--bg2); }
+
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 1rem;
+      margin-top: 3rem;
+    }
+
+    .player-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1rem;
+      text-align: center;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.25s, transform 0.25s;
+    }
+    .player-card:hover {
+      border-color: var(--border-md);
+      transform: translateY(-3px);
+    }
+
+    .player-avatar {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--red), oklch(0.60 0.21 18 / 0.6));
+      border: 2px solid var(--border-md);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 0.75rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700; font-size: 1rem;
+      color: #fff;
+    }
+
+    .player-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600; font-size: 0.9rem;
+      margin-bottom: 0.25rem;
+    }
+    .player-role { font-size: 0.73rem; color: var(--muted); }
+
+    /* ─── COMMUNITY ─── */
+    .community-section {}
+
+    .community-links {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-top: 3rem;
+    }
+
+    .comm-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.25s, background 0.25s, transform 0.25s;
+      display: flex; align-items: center; gap: 1rem;
+    }
+    .comm-card:hover {
+      border-color: var(--border-md);
+      background: rgba(255,255,255,0.02);
+      transform: translateY(-2px);
+    }
+    .comm-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--cyan-dim);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .comm-icon svg { width: 20px; height: 20px; fill: var(--red); }
+    .comm-name { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 0.95rem; }
+    .comm-desc { font-size: 0.78rem; color: var(--muted); }
+
+    /* ─── FOOTER ─── */
+    footer {
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      padding: 3rem 2.5rem;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    .footer-logo {
+      display: flex; align-items: center; gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .footer-logo img { height: 32px; width: 32px; border-radius: 6px; object-fit: cover; }
+    .footer-logo-text {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700; font-size: 1rem;
+    }
+    .footer-logo-text span { color: var(--cyan); }
+
+    .footer-copy { font-size: 0.78rem; color: var(--muted); }
+
+    .footer-links { display: flex; gap: 1.5rem; }
+    .footer-links a {
+      font-size: 0.82rem; color: var(--muted);
+      text-decoration: none; transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--cyan); }
+
+    /* ─── DIVIDER ─── */
+    .divider {
+      width: 100%; height: 1px;
+      background: linear-gradient(to right, transparent, var(--border), transparent);
+      border: none;
+    }
+
+    /* ─── PART-OF SECTION ─── */
+    .partof-section { background: var(--bg); }
+
+    .partof-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+
+    .partof-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.25s, transform 0.25s;
+    }
+    .partof-card:hover {
+      border-color: var(--border-md);
+      transform: translateY(-4px);
+    }
+    .partof-card h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.1rem; font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: var(--cyan);
+    }
+    .partof-card p { font-size: 0.87rem; color: var(--muted); line-height: 1.6; }
+
+    /* glow line separator */
+    .glow-line {
+      width: 60px; height: 3px;
+      background: linear-gradient(to right, var(--red), var(--cyan));
+      border-radius: 3px;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .hero-logo-art { display: none; }
+      .how-grid { grid-template-columns: repeat(2, 1fr); }
+      .split { grid-template-columns: 1fr; gap: 2.5rem; }
+      .split.reverse { direction: ltr; }
+      footer { grid-template-columns: 1fr; }
+      .footer-links { flex-wrap: wrap; }
+      .partof-grid { grid-template-columns: 1fr; }
+      .stream-card { grid-template-columns: 1fr; }
+      .stream-actions { align-items: flex-start; }
+    }
+    @media (max-width: 600px) {
+      nav { padding: 0 1.25rem; }
+      .nav-links { display: none; }
+      section { padding: 4rem 1.25rem; }
+      .hero { padding: 100px 1.25rem 60px; }
+      .how-grid { grid-template-columns: 1fr; }
+      .hero-stats { gap: 1.5rem; flex-wrap: wrap; }
+    }
+    .comm-icon svg { width: 20px; height: 20px; fill: var(--cyan); }
+  </style>
+</head>
+<body>
+
+<!-- ═══ OVERLAY ═══ -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
+
+<!-- ═══ DRAWER ═══ -->
+<div class="nav-drawer" id="navDrawer">
+  <div class="drawer-header">
+    <span class="drawer-header-logo"><span class="live-part">Live</span><span class="play-part">Play</span> Labs</span>
+    <button class="drawer-close" onclick="toggleDrawer()" aria-label="Schließen">&#x2715;</button>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-section">
+      <div class="drawer-section-title">Navigation</div>
+      <a href="#" class="drawer-link" onclick="toggleDrawer()">Home <span class="dl-arrow">↗</span></a>
+      <a href="https://liveplay.b0x.store/gallery" class="drawer-link" target="_blank">Gallery <span class="dl-arrow">↗</span></a>
+      <a href="https://liveplay.b0x.store/highscore" class="drawer-link" target="_blank">Rankings <span class="dl-arrow">↗</span></a>
+      <a href="https://liveplay.b0x.store/notes" class="drawer-link" target="_blank">Notes <span class="dl-arrow">↗</span></a>
+      <a href="https://liveplay.b0x.store/dashboard" class="drawer-link" target="_blank">Dashboard <span class="dl-arrow">↗</span></a>
+    </div>
+    <div class="drawer-section">
+      <div class="drawer-section-title">Episodes</div>
+      <a href="https://liveplay.b0x.store/episodes" class="drawer-link" target="_blank">Alle Episodes <span class="dl-arrow">↗</span></a>
+      <div class="drawer-sub">
+        <a href="https://liveplay.b0x.store/episodes/episode-01" class="drawer-link" target="_blank">Ep 01: Die Lange Nacht</a>
+        <a href="https://liveplay.b0x.store/episodes/episode-03" class="drawer-link" target="_blank">Ep 03: Community Session</a>
+        <a href="https://liveplay.b0x.store/episodes/episode-04" class="drawer-link" target="_blank">Ep 04: Recording Pipeline</a>
+        <a href="https://liveplay.b0x.store/episodes/episode-06" class="drawer-link" target="_blank">Ep 06: Linux &amp; DNS Security</a>
+      </div>
+    </div>
+    <div class="drawer-section">
+      <div class="drawer-section-title">Quests</div>
+      <a href="https://liveplay.b0x.store/quests" class="drawer-link" target="_blank">Alle Quests <span class="dl-arrow">↗</span></a>
+      <div class="drawer-sub">
+        <a href="https://liveplay.b0x.store/quests/quest-001" class="drawer-link" target="_blank">Quest 001: Transkription</a>
+        <a href="https://liveplay.b0x.store/quests/quest-006" class="drawer-link" target="_blank">Quest 006: TRIBE LOCAL PARTY</a>
+        <a href="https://liveplay.b0x.store/quests/quest-022" class="drawer-link" target="_blank">Quest 022: CachyOS Workstation</a>
+        <a href="https://liveplay.b0x.store/quests/quest-027" class="drawer-link" target="_blank">Quest 027: Linux Gaming Benchmark</a>
+      </div>
+    </div>
+    <div class="drawer-section">
+      <div class="drawer-section-title">Players</div>
+      <a href="https://liveplay.b0x.store/players/alex" class="drawer-link" target="_blank">Alex – Community Architect</a>
+      <a href="https://liveplay.b0x.store/players/emil" class="drawer-link" target="_blank">Emil – LiveStream Pioneer</a>
+      <a href="https://liveplay.b0x.store/players/chris-rocke" class="drawer-link" target="_blank">Chris Rocke – Linux Enthusiast</a>
+      <a href="https://liveplay.b0x.store/players" class="drawer-link" target="_blank">Alle Players <span class="dl-arrow">↗</span></a>
+    </div>
+  </div>
+  <div class="drawer-footer">
+    <a href="https://bbb.foss.systems" class="btn btn-primary" target="_blank">Raum beitreten</a>
+    <a href="https://owncast.b0x.store" class="btn btn-ghost" target="_blank">Livestream ansehen</a>
+  </div>
+</div>
+
+<!-- ═══ TOP NAV ═══ -->
+<header class="top-nav">
+  <div class="nav-left">
+    <button class="hamburger" id="hamburger" onclick="toggleDrawer()" aria-label="Menü">
+      <span></span><span></span><span></span>
+    </button>
+    <a class="nav-logo" href="#">
+      <span class="logo-mark" aria-hidden="true">LP</span>
+      <span class="nav-logo-text"><span class="live-part">Live</span><span class="play-part">Play</span> Labs</span>
+    </a>
+  </div>
+  <div class="nav-cta">
+    <div class="live-badge"><span class="live-dot"></span> Live</div>
+    <a href="https://bbb.foss.systems" class="btn btn-primary" target="_blank">Raum beitreten</a>
+  </div>
+</header>
+
+<!-- ═══ HERO ═══ -->
+<section class="hero">
+  <div class="hero-bg">
+    <div class="hero-bg-placeholder" aria-hidden="true"></div>
+  </div>
+
+  <div class="hero-logo-art-placeholder" aria-hidden="true"></div>
+
+  <div class="hero-content">
+    <div class="hero-eyebrow">LivePlay Labs · Episode 28</div>
+    <h1>
+      Let's Play<br>
+      <span class="accent-red">war</span> gestern.<br>
+      <span class="accent-cyan">LivePlay</span> ist jetzt.
+    </h1>
+    <p class="hero-tagline">
+      Die offene Werkstatt, in der wir gemeinsam Lernwelten bauen —
+      live, kollaborativ, frei.
+    </p>
+    <div class="hero-actions">
+      <a href="https://bbb.foss.systems" class="btn btn-primary" target="_blank">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Jetzt einschalten
+      </a>
+      <a href="https://owncast.b0x.store" class="btn btn-ghost" target="_blank">
+        Stream ansehen
+      </a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat-item">
+        <div class="stat-num">28<span class="unit">+</span></div>
+        <div class="stat-label">Episodes</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">8</div>
+        <div class="stat-label">Active Players</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">27<span class="unit">+</span></div>
+        <div class="stat-label">Quests</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll-hint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    Scroll
+  </div>
+</section>
+
+<!-- ═══ NEXT STREAM ═══ -->
+<section class="next-stream">
+  <div class="section-label">Nächster Stream</div>
+  <div class="stream-card">
+    <div>
+      <div class="stream-episode-num">Episode 28</div>
+      <div class="stream-title">Same time, same place — more LivePlay!</div>
+      <div class="stream-times">
+        <div class="time-item">
+          <span class="time-dot doors"></span>
+          <strong>19:00 Uhr</strong>&nbsp;· Raum öffnet
+        </div>
+        <div class="time-item">
+          <span class="time-dot action"></span>
+          <strong>20:00 Uhr</strong>&nbsp;· Das Play beginnt
+        </div>
+      </div>
+    </div>
+    <div class="stream-actions">
+      <a href="https://bbb.foss.systems" class="btn btn-primary" target="_blank">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Zum BBB-Raum
+      </a>
+      <a href="https://owncast.b0x.store" class="btn btn-ghost" target="_blank">
+        Livestream
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ HOW IT WORKS ═══ -->
+<section id="how">
+  <div class="section-label">Der Weg</div>
+  <h2>Von Zuschauer zu<br>Mitgestalter</h2>
+  <p class="section-sub">In deinem eigenen Tempo. Keine Hürden, keine Vorkenntnisse nötig.</p>
+
+  <div class="how-grid">
+    <div class="how-card">
+      <span class="how-num">01</span>
+      <div class="how-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </div>
+      <h3>Einschalten</h3>
+      <p>Komm in den BBB-Raum auf bbb.foss.systems — kein Login, keine Hürden, einfach reinspringen.</p>
+    </div>
+    <div class="how-card">
+      <span class="how-num">02</span>
+      <div class="how-icon">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <h3>Mitmachen</h3>
+      <p>Schreib im Chat, stell Fragen, bring Ideen ein. Deine Stimme zählt, dein Input formt den Stream.</p>
+    </div>
+    <div class="how-card">
+      <span class="how-num">03</span>
+      <div class="how-icon">
+        <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      </div>
+      <h3>Mitbauen</h3>
+      <p>Willst du mehr? Erhalte Zugang zum Code, zu den Werkzeugen, werde Teil des Projekts.</p>
+    </div>
+    <div class="how-card">
+      <span class="how-num">04</span>
+      <div class="how-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      </div>
+      <h3>Weiterdenken</h3>
+      <p>Nach dem Stream geht's weiter: Matrix, Mastodon, asynchrone Diskussionen. Die Community schläft nie.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ═══ SPLIT: COMMUNITY ═══ -->
+<section>
+  <div class="split">
+    <div>
+      <div class="section-label">Community</div>
+      <h2>Menschen und Maschinen —<br>gemeinsam am Feuer</h2>
+      <p class="section-sub">
+        LivePlay bringt zusammen, wer gemeinsam denken, bauen und lernen will.
+        Keine Zuschauer. Mitgestalter.
+      </p>
+      <div class="glow-line"></div>
+      <p style="font-size:0.9rem; color: var(--muted); line-height:1.8;">
+        Ob du Linux-Enthusiast, Streamer, Entwickler oder einfach neugierig bist —
+        es gibt einen Platz für dich im LivePlay-Universum.
+        Quests, Episoden, offene Diskussionen und echte Kollaboration.
+      </p>
+    </div>
+    <div class="split-img">
+      <div class="split-placeholder" role="img" aria-label="Abstrakte Community-Visualisierung"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SPLIT: BRAND ART ═══ -->
+<section style="background: var(--bg2);">
+  <div class="split reverse">
+    <div class="split-img">
+      <div class="split-placeholder" role="img" aria-label="Abstrakte LivePlay-Visualisierung"></div>
+    </div>
+    <div>
+      <div class="section-label">Die Vision</div>
+      <h2>Lernwelten bauen.<br><span style="color: var(--cyan);">Live.</span></h2>
+      <p class="section-sub">
+        Was wir live bauen, landet strukturiert auf Lernreise.tech —
+        als Lernressource, Wissensbasis und offenes Material für alle.
+      </p>
+      <div class="glow-line"></div>
+      <p style="font-size:0.9rem; color: var(--muted); line-height:1.8; margin-bottom: 1.5rem;">
+        Jede Episode ist ein Schritt. Jede Quest ein Abenteuer.
+        Jeder Spieler ein Teil des größeren Bildes.
+        Transparenz, Offenheit und freie Software sind unsere Grundwerte.
+      </p>
+      <a href="https://lernreise.tech" class="btn btn-ghost" target="_blank">Lernreise.tech →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ EPISODES ═══ -->
+<section id="episodes">
+  <div class="section-label">Archiv</div>
+  <h2>Episodes</h2>
+  <p class="section-sub">Jede Session ein Abenteuer. Schau rein, was wir schon gebaut haben.</p>
+
+  <div class="episodes-grid">
+    <a href="https://liveplay.b0x.store/episodes/episode-01" class="episode-card" target="_blank">
+      <div class="ep-num">Episode 01</div>
+      <div class="ep-title">Die Lange Nacht</div>
+      <div class="ep-arrow">Ansehen <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </a>
+    <a href="https://liveplay.b0x.store/episodes/episode-03" class="episode-card" target="_blank">
+      <div class="ep-num">Episode 03</div>
+      <div class="ep-title">Community Session</div>
+      <div class="ep-arrow">Ansehen <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </a>
+    <a href="https://liveplay.b0x.store/episodes/episode-04" class="episode-card" target="_blank">
+      <div class="ep-num">Episode 04</div>
+      <div class="ep-title">Recording Pipeline & AI Shownotes (Trilogy)</div>
+      <div class="ep-arrow">Ansehen <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </a>
+    <a href="https://liveplay.b0x.store/episodes/episode-06" class="episode-card" target="_blank">
+      <div class="ep-num">Episode 06</div>
+      <div class="ep-title">Linux Distributions & DNS Security</div>
+      <div class="ep-arrow">Ansehen <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </a>
+    <a href="https://liveplay.b0x.store/episodes" class="episode-card" style="border-style: dashed; justify-content: center; align-items: center; text-align: center;" target="_blank">
+      <div style="color: var(--muted); font-size: 0.9rem;">Alle Episodes ansehen →</div>
+    </a>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ═══ PLAYERS ═══ -->
+<section id="players" class="players-section">
+  <div class="section-label">Das Team</div>
+  <h2>Players</h2>
+  <p class="section-sub">Die Menschen hinter dem Stream — jeder mit seiner eigenen Rolle im Universum.</p>
+
+  <div class="players-grid">
+    <a href="https://liveplay.b0x.store/players/alex" class="player-card" target="_blank">
+      <div class="player-avatar">AL</div>
+      <div class="player-name">Alex</div>
+      <div class="player-role">Community Architect</div>
+    </a>
+    <a href="https://liveplay.b0x.store/players/boba" class="player-card" target="_blank">
+      <div class="player-avatar">BO</div>
+      <div class="player-name">Boba</div>
+      <div class="player-role">First Session</div>
+    </a>
+    <a href="https://liveplay.b0x.store/players/chris-licht" class="player-card" target="_blank">
+      <div class="player-avatar">CL</div>
+      <div class="player-name">Chris Licht</div>
+      <div class="player-role">Verein Organizer</div>
+    </a>
+    <a href="https://liveplay.b0x.store/players/chris-rocke" class="player-card" target="_blank">
+      <div class="player-avatar">CR</div>
+      <div class="player-name">Chris Rocke</div>
+      <div class="player-role">Linux Enthusiast</div>
+    </a>
+    <a href="https://liveplay.b0x.store/players/emil" class="player-card" target="_blank">
+      <div class="player-avatar">EM</div>
+      <div class="player-name">Emil</div>
+      <div class="player-role">LiveStream Pioneer</div>
+    </a>
+    <a href="https://liveplay.b0x.store/players/fcpennerschnaps" class="player-card" target="_blank">
+      <div class="player-avatar">FC</div>
+      <div class="player-name">FC Penner Schnaps</div>
+      <div class="player-role">Newcomer</div>
+    </a>
+    <a href="https://liveplay.b0x.store/players/gogo" class="player-card" target="_blank">
+      <div class="player-avatar">GO</div>
+      <div class="player-name">Gogo</div>
+      <div class="player-role">Newcomer</div>
+    </a>
+    <a href="https://liveplay.b0x.store/players/yuri" class="player-card" target="_blank">
+      <div class="player-avatar">YU</div>
+      <div class="player-name">Yurij</div>
+      <div class="player-role">First Session</div>
+    </a>
+  </div>
+</section>
+
+<!-- ═══ COMMUNITY LINKS ═══ -->
+<section id="community" class="community-section">
+  <div class="section-label">Kanäle</div>
+  <h2>Bleib verbunden</h2>
+  <p class="section-sub">Wir sind dort, wo freie Kommunikation stattfindet.</p>
+
+  <div class="community-links">
+    <a href="https://mas.to/@liveplay" class="comm-card" target="_blank">
+      <div class="comm-icon">
+        <svg viewBox="0 0 24 24"><path d="M21.327 8.566c0-4.339-2.843-5.61-2.843-5.61-1.433-.658-3.894-.935-6.451-.956h-.063c-2.557.021-5.016.298-6.449.956 0 0-2.843 1.272-2.843 5.61 0 .993-.019 2.181.012 3.441.103 4.243.778 8.425 4.701 9.463 1.809.479 3.362.579 4.612.510 2.268-.126 3.542-.809 3.542-.809l-.075-1.646s-1.621.511-3.441.449c-1.804-.062-3.707-.194-3.999-2.409a4.523 4.523 0 0 1-.04-.621s1.77.433 4.014.536c1.372.063 2.658-.081 3.965-.24 2.502-.298 4.688-1.843 4.962-3.254.434-2.223.398-5.424.398-5.424zm-3.353 5.59h-2.081V9.057c0-1.075-.452-1.62-1.357-1.62-1 0-1.501.647-1.501 1.927v2.791h-2.069V9.364c0-1.28-.501-1.927-1.501-1.927-.905 0-1.357.545-1.357 1.62v5.099H6.026V8.903c0-1.074.273-1.927.823-2.558.567-.631 1.307-.955 2.228-.955 1.065 0 1.872.409 2.405 1.228l.518.869.519-.869c.533-.819 1.34-1.228 2.405-1.228.92 0 1.662.324 2.228.955.549.631.822 1.484.822 2.558v5.253z"/></svg>
+      </div>
+      <div>
+        <div class="comm-name">Mastodon</div>
+        <div class="comm-desc">@<span class="__cf_email__" data-cfemail="721e1b0417021e130b321f13015c061d">[email&#160;protected]</span></div>
+      </div>
+    </a>
+    <a href="https://matrix.to/#/#liveplay:matrix.org" class="comm-card" target="_blank">
+      <div class="comm-icon">
+        <svg viewBox="0 0 24 24"><path d="M.632 0v24h1.894V0zM22.474 0v24h1.894V0zM5.043 8.411v1.335h.044c.346-.518.79-.927 1.33-1.226.542-.3 1.147-.45 1.817-.45.654 0 1.25.127 1.785.381.537.255.941.696 1.213 1.323.29-.49.714-.91 1.27-1.256.556-.346 1.195-.519 1.917-.519.558 0 1.077.071 1.555.213.479.142.892.37 1.242.685.349.315.623.722.82 1.222.197.499.296 1.1.296 1.8v5.697h-2.282v-4.923c0-.33-.012-.641-.037-.934a2.095 2.095 0 0 0-.185-.763 1.09 1.09 0 0 0-.454-.499c-.2-.12-.474-.18-.82-.18-.346 0-.634.069-.865.207a1.502 1.502 0 0 0-.54.547 2.19 2.19 0 0 0-.27.78 5.518 5.518 0 0 0-.073.916v4.849h-2.282v-4.849c0-.3-.008-.594-.023-.882a2.413 2.413 0 0 0-.155-.797 1.16 1.16 0 0 0-.44-.572c-.203-.147-.497-.22-.882-.22-.12 0-.272.027-.454.08a1.472 1.472 0 0 0-.505.277c-.158.13-.292.315-.402.554-.11.239-.165.549-.165.93v5.48H4.761V8.41h2.282z"/></svg>
+      </div>
+      <div>
+        <div class="comm-name">Matrix</div>
+        <div class="comm-desc">#liveplay:matrix.org</div>
+      </div>
+    </a>
+    <a href="https://tube.tchncs.de/c/liveplay" class="comm-card" target="_blank">
+      <div class="comm-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+      </div>
+      <div>
+        <div class="comm-name">PeerTube</div>
+        <div class="comm-desc">Alle Videos frei zugänglich</div>
+      </div>
+    </a>
+    <a href="https://bbb.foss.systems" class="comm-card" target="_blank">
+      <div class="comm-icon">
+        <svg viewBox="0 0 24 24"><path d="M17 11l1.5-2.5A3 3 0 0 0 16 4H8a3 3 0 0 0-2.5 4.5L7 11v6l2.5 2.5h5L17 17v-6z"/></svg>
+      </div>
+      <div>
+        <div class="comm-name">BBB Room</div>
+        <div class="comm-desc">Direkter Einstieg, kein Login</div>
+      </div>
+    </a>
+  </div>
+</section>
+
+<!-- ═══ PART OF ═══ -->
+<section class="partof-section" style="background: var(--bg2);">
+  <div class="section-label">Netzwerk</div>
+  <h2>Teil von etwas Größerem</h2>
+  <p class="section-sub">LivePlay ist eingebettet in ein wachsendes Ökosystem freier Projekte.</p>
+
+  <div class="partof-grid">
+    <a href="https://foss.city" class="partof-card" target="_blank">
+      <h3>FOSS.city</h3>
+      <p>Das Medium für freie Software, offene Kultur und digitale Selbstbestimmung. LivePlay ist eine Sendung im FOSS.city Radio.</p>
+    </a>
+    <a href="https://lernreise.tech" class="partof-card" target="_blank">
+      <h3>Lernreise.tech</h3>
+      <p>Was wir live bauen, landet strukturiert hier — als Lernressource, Wissensbasis und offenes Material für alle.</p>
+    </a>
+    <a href="https://infinity.labs.ooo" class="partof-card" target="_blank">
+      <h3>Infinity Labs</h3>
+      <p>Das technische Backbone und der experimentelle Spielraum hinter LivePlay und seinen Projekten.</p>
+    </a>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div>
+    <div class="footer-logo">
+      <span class="logo-mark" aria-hidden="true">LP</span>
+      <span class="footer-logo-text">Live<span>Play</span> Labs</span>
+    </div>
+    <div class="footer-copy">© 2026 LivePlay Labs · Alle Rechte vorbehalten · Powered by Grav · Theme inspired by HTML5 UP</div>
+  </div>
+
+  <div class="footer-links">
+    <a href="https://liveplay.b0x.store/notes">Notes</a>
+    <a href="https://liveplay.b0x.store/quests">Quests</a>
+    <a href="https://liveplay.b0x.store/dashboard">Dashboard</a>
+    <a href="https://liveplay.b0x.store/gallery">Gallery</a>
+    <a href="https://liveplay.b0x.store/highscore">Rankings</a>
+  </div>
+</footer>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+  function toggleDrawer() {
+    const drawer = document.getElementById('navDrawer');
+    const hamburger = document.getElementById('hamburger');
+    const overlay = document.getElementById('drawerOverlay');
+    drawer.classList.toggle('open');
+    hamburger.classList.toggle('open');
+    overlay.classList.toggle('open');
+    document.body.style.overflow = drawer.classList.contains('open') ? 'hidden' : '';
+  }
+</script>
+</body>
+</html>

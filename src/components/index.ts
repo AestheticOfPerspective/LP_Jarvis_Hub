@@ -4,5 +4,6 @@ export { ApprovalGate } from "./approval-gate";
 export { CommandIntake } from "./command-intake";
 export { FocusView } from "./focus-view";
 export { ObservabilityTimelinePanel } from "./observability-timeline";
+export { GamingOpsPanel } from "./gaming-ops-panel";
 export { SupervisorControl } from "./supervisor-control";
 export { ToolAuthority } from "./tool-authority";

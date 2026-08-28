@@ -43,11 +43,12 @@ export const mockRuntimeSnapshot: RuntimeSnapshot = {
     {
       id: "ops",
       name: "Ops",
-      status: "standby",
+      status: "active",
       role: "Runtime diagnostics",
       summary: "Checks commands, service health, logs, and execution failures.",
       capabilities: ["shell"],
       guardrails: ["Makes failures legible", "Does not hide blocked states"],
+      currentTaskId: "task-star-citizen-ops",
     },
     {
       id: "memory",
@@ -60,6 +61,15 @@ export const mockRuntimeSnapshot: RuntimeSnapshot = {
     },
   ],
   tasks: [
+    {
+      id: "task-star-citizen-ops",
+      title: "Star Citizen Ops: System Optimization",
+      owner: "ops",
+      status: "active",
+      objective: "Prepare the Linux environment for Star Citizen using lug-helper (kernel tweaks, wine prefix, launcher).",
+      nextAction: "Run preflight check to verify vm.max_map_count and ulimits.",
+      successCriteria: ["Kernel limits optimized", "RSI Launcher installed in Wine prefix", "Joystick udev rules applied"],
+    },
     {
       id: "task-agent-contracts",
       title: "Define MVP agent contracts",
@@ -171,6 +181,22 @@ export const mockRuntimeSnapshot: RuntimeSnapshot = {
       title: "Observability timeline in progress",
       detail: "The shell is gaining a typed mock timeline for command lifecycle events before live streams exist.",
       timestamp: "21:05",
+    },
+    {
+      id: "event-lug-helper-detected",
+      agentId: "ops",
+      status: "info",
+      title: "LUG-Helper detected",
+      detail: "Located lug-helper.sh in ~/Repos/lug-helper. Ready for system optimization.",
+      timestamp: "21:10",
+    },
+    {
+      id: "event-preflight-ready",
+      agentId: "ops",
+      status: "active",
+      title: "Preflight check initiated",
+      detail: "Scanning kernel parameters and wine dependencies for Star Citizen stability.",
+      timestamp: "21:12",
     },
   ],
   approvals: [
